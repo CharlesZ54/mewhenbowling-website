@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeWhenBowling</title>
+<meta name="description" content="The home of the MeWhenBowling league. Site coming soon.">
+<meta name="theme-color" content="#e3b878">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{--maple:#e3b878;--seam:#cf9f5c;--ink:#22160d;--red:#b3201b;--pin:#fffaf0}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100svh;color:var(--ink);
+  background:repeating-linear-gradient(90deg,var(--maple) 0 58px,var(--seam) 58px 60px);
+  font-family:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",Impact,sans-serif;
+  display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);
+  align-items:center;padding:clamp(24px,6vw,88px)}
+h1{font-size:clamp(4rem,14vw,12.5rem);line-height:.82;font-weight:800;letter-spacing:-.035em;text-transform:uppercase}
+h1 span{display:block}
+h1 span:last-child{color:var(--red)}
+p{margin-top:clamp(24px,4vw,48px);font-size:clamp(1.25rem,2.2vw,1.9rem);line-height:1.3;font-weight:600}
+svg{width:100%;max-width:520px;justify-self:end;display:block}
+@media(max-width:720px){body{grid-template-columns:1fr;align-content:space-between}
+  h1{font-size:clamp(3.6rem,23vw,9rem)}svg{max-width:300px;justify-self:start}}
+</style>
+</head>
+<body>
+<main>
+  <h1 aria-label="Me When Bowling"><span>Me</span><span>When</span><span>Bowling</span></h1>
+  <p>League site coming soon.</p>
+</main>
+<svg viewBox="0 0 400 350" aria-hidden="true">
+  <g fill="#fffaf0" stroke="#22160d" stroke-width="5">
+    <circle cx="50" cy="45" r="32"/><circle cx="150" cy="45" r="32"/><circle cx="250" cy="45" r="32"/><circle cx="350" cy="45" r="32"/>
+    <circle cx="100" cy="131" r="32"/><circle cx="200" cy="131" r="32"/><circle cx="300" cy="131" r="32"/>
+    <circle cx="150" cy="217" r="32"/><circle cx="250" cy="217" r="32"/>
+    <circle cx="200" cy="303" r="32"/>
+  </g>
+  <g fill="none" stroke="#b3201b" stroke-width="6">
+    <circle cx="50" cy="45" r="19"/><circle cx="150" cy="45" r="19"/><circle cx="250" cy="45" r="19"/><circle cx="350" cy="45" r="19"/>
+    <circle cx="100" cy="131" r="19"/><circle cx="200" cy="131" r="19"/><circle cx="300" cy="131" r="19"/>
+    <circle cx="150" cy="217" r="19"/><circle cx="250" cy="217" r="19"/><circle cx="200" cy="303" r="19"/>
+  </g>
+</svg>
+</body>
+</html>
