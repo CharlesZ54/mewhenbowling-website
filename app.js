@@ -92,12 +92,17 @@
   };
 
   const matchHash = m => `#/match/${d.season}/${m.week}/${m.sides.map(s => slug(s.team)).join('-vs-')}`;
+  const icon = path => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  const linkIcon = icon('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>');
+  const doneIcon = icon('<path d="M5 12.5l5 5L19.5 7"/>');
   const copyButton = m => {
+    const show = done => { b.innerHTML = done ? doneIcon : linkIcon; b.title = done ? 'Copied' : 'Copy link'; b.setAttribute('aria-label', b.title); b.classList.toggle('done', done); };
     const b = h('button', {type: 'button', class: 'copy', onclick: async () => {
       const url = location.origin + location.pathname + matchHash(m);
-      try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy link'; }, 2000); }
+      try { await navigator.clipboard.writeText(url); show(true); setTimeout(() => show(false), 2000); }
       catch (e) { prompt('Copy this link', url); }
-    }}, 'Copy link');
+    }});
+    show(false);
     return b;
   };
   const matchTable = m => {
@@ -110,9 +115,11 @@
           h('td', {class: 'l'}, known ? bowlerLink(known) : b.name, b.absent && h('small', {}, 'absent'), b.sub_for && h('small', {}, `sub for ${b.sub_for}`)),
           ...b.games.map(g => h('td', {}, g)), h('td', {}, b.series), h('td', {}));
       })]);
-    return h('div', {class: 'match'}, h('div', {class: 'bar'}, view === 'match' ? h('span', {}, `Week ${m.week}, ${day(m.date)}`) : h('a', {href: matchHash(m)}, `Week ${m.week}, ${day(m.date)}`), copyButton(m)),
+    return h('div', {class: 'match'},
       h('table', {'aria-label': `Week ${m.week}: ${m.sides[0].team} against ${m.sides[1].team}`},
-        h('thead', {}, h('tr', {}, ...['Game', '1', '2', '3', 'Total', 'Pts'].map((t, i) => h('th', {scope: 'col', class: !i && 'l'}, t)))), h('tbody', {}, ...rows)));
+        h('thead', {}, h('tr', {}, h('th', {scope: 'col', class: 'l'}, h('div', {class: 'bar'},
+          view === 'match' ? h('span', {}, `Week ${m.week}, ${day(m.date)}`) : h('a', {href: matchHash(m)}, `Week ${m.week}, ${day(m.date)}`), copyButton(m))),
+          ...['1', '2', '3', 'Total', 'Pts'].map(t => h('th', {scope: 'col'}, t)))), h('tbody', {}, ...rows)));
   };
 
   const card = (label, value, sub) => h('div', {class: 'card'}, h('p', {}, label), h('strong', {}, value), h('p', {}, sub));
