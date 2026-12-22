@@ -81,10 +81,12 @@
       return typeof x === 'string' ? x.localeCompare(y) : (x ?? -1) - (y ?? -1);
     };
     const head = cols.map(c => h('th', {scope: 'col', class: c.left && 'l', 'aria-sort': c === col && (dir > 0 ? 'ascending' : 'descending')},
-      h('button', {type: 'button', 'data-key': c.key, onclick: () => {
+      h('button', {type: 'button', 'data-key': c.key, onclick: event => {
         const next = c === col ? -dir : c.first || -1;
+        const same = () => [...page.querySelectorAll(`th button[data-key="${c.key}"]`)];
+        const at = same().indexOf(event.currentTarget);
         set({sort: c.key, dir: next > 0 ? 'asc' : 'desc'});
-        page.querySelector(`th button[data-key="${c.key}"]`)?.focus();
+        same()[at]?.focus({preventScroll: true});
       }}, c.label)));
     const body = [...rows].sort((a, b) => dir * cmp(a, b)).map(r => h('tr', {class: r.absent && 'absent'},
       ...cols.map(c => h('td', {class: c.left ? 'l' : c === col && 'key'}, c.cell ? c.cell(r) : num(c.value(r))))));
@@ -122,6 +124,7 @@
           ...['1', '2', '3', 'Total', 'Pts'].map(t => h('th', {scope: 'col'}, t)))), h('tbody', {}, ...rows)));
   };
 
+  const spot = {division: 'Division leader', wild_card: 'Wild card'};
   const card = (label, value, sub) => h('div', {class: 'card'}, h('p', {}, label), h('strong', {}, value), h('p', {}, sub));
 
   const views = {
@@ -146,15 +149,22 @@
     },
 
     standings() {
-      const out = h('div');
-      draw = () => out.replaceChildren(table([
-        {key: 'rank', label: '#', value: t => t.rank, first: 1},
-        {key: 'team', label: 'Team', value: t => t.team, cell: t => teamLink(t.team), left: true, first: 1},
+      const out = h('div'), grouped = d.conferences?.length;
+      const list = (rows, rank, label) => table([
+        {key: 'rank', label: '#', value: rank, first: 1},
+        {key: 'team', label: 'Team', value: t => t.team, cell: t => h('span', {}, teamLink(t.team), t.playoff && h('small', {class: 'in'}, spot[t.playoff])), left: true, first: 1},
         {key: 'points', label: 'Points', value: t => t.points},
         {key: 'wins', label: 'Games won', value: t => t.wins},
         {key: 'pins', label: 'Total pins', value: t => t.pins},
-      ], teams, 'rank', 'Standings'));
-      return [h('h2', {}, 'Standings'), h('p', {class: 'note'}, 'One point per game won, plus one for winning the most games.'), out];
+      ], rows, 'rank', label);
+      draw = () => {
+        if (!grouped || q.get('by') === 'league') return out.replaceChildren(list(teams, t => t.rank, 'Whole league'));
+        out.replaceChildren(...d.conferences.map(c => h('section', {class: 'conference'}, h('h3', {}, `${c.name} Conference`),
+          ...c.divisions.flatMap(v => [h('h4', {}, `${v} Division`), list(teams.filter(t => t.conference === c.name && t.division === v), t => t.division_rank, `${v} Division`)]))));
+      };
+      return [h('h2', {}, 'Standings'), h('p', {class: 'note'}, 'One point per game won, plus one for winning the most games.'),
+        grouped && h('p', {class: 'note'}, `Each division winner makes the playoffs, plus the top two other teams in each conference. Spots shown are as of week ${d.through_week}.`),
+        grouped && h('div', {class: 'filters'}, select('by', 'Show', [['', 'By division'], ['league', 'Whole league']])), out].filter(Boolean);
     },
 
     bowlers() {
@@ -218,11 +228,12 @@
         {key: 'high_series', label: 'High series', value: b => b.high_series},
         {key: 'games', label: 'Games', value: b => b.games},
       ], bowlers.filter(b => b.team === t.team).map(b => ({...b, ...summary(bowled(b.nights))})), 'average', `${t.team} bowlers`));
-      return [h('h2', {}, t.team), h('p', {class: 'note'}, `${d.label}. ${num(t.pins)} total pins over ${played.length} weeks.`),
-        h('div', {class: 'cards'}, card('Place', t.rank, `of ${teams.length} teams`), card('Points', t.points, `${t.wins} of ${played.length * 3} games won`),
+      return [h('h2', {}, t.team), h('p', {class: 'note'}, `${t.division ? `${t.conference} Conference, ${t.division} Division. ` : ''}${num(t.pins)} total pins over ${played.length} weeks.`),
+        t.playoff && h('p', {class: 'line in'}, `In a playoff spot: ${spot[t.playoff].toLowerCase()}`),
+        h('div', {class: 'cards'}, t.division ? card('Division place', t.division_rank, `${t.rank} of ${teams.length} overall`) : card('Place', t.rank, `of ${teams.length} teams`), card('Points', t.points, `${t.wins} of ${played.length * 3} games won`),
           card('High team game', Math.max(...game.games), `Week ${game.week}`), card('High team series', num(series.total), `Week ${series.week}`)),
         h('h3', {}, 'Bowlers'), out,
-        h('h3', {}, 'Matches'), ...matches.filter(m => m.sides.some(s => s.team === t.team)).reverse().map(matchTable)];
+        h('h3', {}, 'Matches'), ...matches.filter(m => m.sides.some(s => s.team === t.team)).reverse().map(matchTable)].filter(Boolean);
     },
 
     bowler() {

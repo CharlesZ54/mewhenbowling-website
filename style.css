@@ -21,6 +21,10 @@ nav :focus-visible{outline-offset:-4px}
 #page[hidden]{display:none}
 h2{font-size:clamp(2rem,5vw,2.7rem)}
 h3{font-size:1.6rem;margin-top:32px}
+h4{font-size:1.1rem;font-weight:600;margin-top:20px}
+h4+.scroll{margin-top:8px}
+.conference{margin-top:32px}
+.conference h3{margin:0}
 .note{color:var(--soft);margin-top:6px}
 .line{margin-top:12px;font-weight:600}
 .empty{padding:32px 0;font-weight:600}
@@ -56,6 +60,7 @@ th button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;curs
 th button:hover,th[aria-sort] button{color:var(--amber)}
 th[aria-sort] button::after{content:" ↓"}
 th[aria-sort=ascending] button::after{content:" ↑"}
+td small.in,.in{color:var(--amber)}
 .match{margin-top:24px}
 .bar{display:flex;align-items:center;font-size:.85rem}
 .copy{flex:none;display:grid;place-items:center;width:34px;height:36px;margin:-8px 0;color:var(--soft);background:none;border:0;border-radius:6px;cursor:pointer}
