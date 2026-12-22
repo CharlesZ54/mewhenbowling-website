@@ -102,17 +102,18 @@
         h('thead', {}, h('tr', {}, ...['Game', '1', '2', '3', 'Total', 'Pts'].map((t, i) => h('th', {scope: 'col', class: !i && 'l'}, t)))), h('tbody', {}, ...rows)));
   };
 
+  const card = (label, value, sub) => h('div', {class: 'card'}, h('p', {}, label), h('strong', {}, value), h('p', {}, sub));
+
   const views = {
     overview() {
       draw = () => {};
       const all = bowlers.map(b => ({...b, ...summary(bowled(b.nights))})).filter(b => b.games);
       const games = all.reduce((n, b) => n + b.games, 0), pins = all.reduce((n, b) => n + b.average * b.games, 0);
       const top = key => [...all].sort((a, b) => b[key] - a[key]);
-      const card = (label, value, sub) => h('div', {class: 'card'}, h('p', {}, label), h('strong', {}, value), h('p', {}, sub));
       const board = (title, rows, more) => h('section', {class: 'board'}, h('h3', {}, title),
         h('ol', {}, ...rows.map(([who, small, value]) => h('li', {}, h('span', {}, who, small && h('small', {}, small)), h('b', {}, value)))),
         h('a', {class: 'more', href: more}, 'See all'));
-      const five = (key, show) => top(key).slice(0, 5).map(b => [bowlerLink(b), b.team, show(b[key])]);
+      const five = (key, show) => top(key).slice(0, 5).map(b => [bowlerLink(b), teamLink(b.team), show(b[key])]);
       const game = top('high_game')[0], series = top('high_series')[0], first = teams[0];
       return [h('h2', {}, 'Season overview'),
         h('div', {class: 'cards'}, card('Most points', first.points, teamLink(first.team)), card('League average', avg(pins / games), `${num(games)} games`),
@@ -148,7 +149,7 @@
           .map(b => ({...b, ...summary(bowled(b.nights).filter(n => n.week >= ends[0] && n.week <= ends[1]))})).filter(b => b.games >= min);
         count.textContent = `${rows.length} of ${bowlers.length} bowlers, ${ends[0] === ends[1] ? `week ${ends[0]}` : `weeks ${ends[0]} to ${ends[1]}`}. Absences don't count.`;
         out.replaceChildren(rows.length ? table([
-          {key: 'name', label: 'Bowler', value: b => b.name, cell: b => { const s = h('span', {}, bowlerLink(b)); s.append(h('small', {}, b.team)); return s; }, left: true, first: 1},
+          {key: 'name', label: 'Bowler', value: b => b.name, cell: b => { const s = h('span', {}, bowlerLink(b)); s.append(h('small', {}, teamLink(b.team))); return s; }, left: true, first: 1},
           {key: 'average', label: 'Average', value: b => b.average, cell: b => avg(b.average)},
           {key: 'high_game', label: 'High game', value: b => b.high_game},
           {key: 'high_series', label: 'High series', value: b => b.high_series},
@@ -177,6 +178,9 @@
       const t = teams.find(x => x.team === q.get('name'));
       if (!t) return missing('team');
       const out = h('div');
+      const played = matches.filter(m => m.sides.some(s => s.team === t.team)).map(m => ({week: m.week, ...m.sides.find(s => s.team === t.team)}));
+      const best = value => played.reduce((a, b) => value(b) > value(a) ? b : a);
+      const game = best(s => Math.max(...s.games)), series = best(s => s.total);
       draw = () => out.replaceChildren(table([
         {key: 'name', label: 'Bowler', value: b => b.name, cell: bowlerLink, left: true, first: 1},
         {key: 'average', label: 'Average', value: b => b.average, cell: b => avg(b.average)},
@@ -184,7 +188,10 @@
         {key: 'high_series', label: 'High series', value: b => b.high_series},
         {key: 'games', label: 'Games', value: b => b.games},
       ], bowlers.filter(b => b.team === t.team).map(b => ({...b, ...summary(bowled(b.nights))})), 'average', `${t.team} bowlers`));
-      return [h('h2', {}, t.team), h('p', {class: 'note'}, `Place: ${t.rank} of ${teams.length}. ${t.points} points, ${t.wins} games won, ${num(t.pins)} pins.`), out,
+      return [h('h2', {}, t.team), h('p', {class: 'note'}, `${d.label}. ${num(t.pins)} total pins over ${played.length} weeks.`),
+        h('div', {class: 'cards'}, card('Place', t.rank, `of ${teams.length} teams`), card('Points', t.points, `${t.wins} of ${played.length * 3} games won`),
+          card('High team game', Math.max(...game.games), `Week ${game.week}`), card('High team series', num(series.total), `Week ${series.week}`)),
+        h('h3', {}, 'Bowlers'), out,
         h('h3', {}, 'Matches'), ...matches.filter(m => m.sides.some(s => s.team === t.team)).reverse().map(matchTable)];
     },
 
