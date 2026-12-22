@@ -1,4 +1,4 @@
-// MeWhenBowling league stats. Reads data/current.json; every filter lives in the URL so views can be shared.
+// MeWhenBowling league stats. Reads data/<season>.json, and data/latest.json names the newest season; every filter lives in the URL so views can be shared.
 (async () => {
   const page = document.getElementById('page');
   const status = document.getElementById('status');
@@ -21,9 +21,12 @@
   const loaded = seasonInUrl();
   let d;
   try {
-    const r = await fetch(`data/${loaded || 'current'}.json`, {cache: 'no-cache'});
-    if (!r.ok) throw new Error(r.status);
-    d = await r.json();
+    const load = async name => {
+      const r = await fetch(`data/${name}.json`, {cache: 'no-cache'});
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    };
+    d = await load(loaded || (await load('latest')).season);
   } catch (e) {
     status.textContent = "Scores didn't load. Refresh to try again.";
     return;
