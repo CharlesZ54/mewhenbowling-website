@@ -8,6 +8,9 @@ h1,h2,h3,.card strong{font-family:var(--display);font-weight:400;line-height:1;l
 h1{font-size:clamp(2.8rem,9vw,4.5rem)}
 h1 span{color:var(--amber)}
 header p{margin-top:6px;color:var(--soft);font-weight:500}
+#season{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--soft);font-weight:500}
+#season[hidden]{display:none}
+#season select{width:auto}
 nav{position:sticky;top:0;z-index:2;background:var(--panel);border-block:1px solid var(--line)}
 nav .wrap{display:flex;overflow-x:auto}
 nav a{color:var(--soft);text-decoration:none;font-weight:600;padding:13px clamp(8px,2.4vw,16px) 10px;border-bottom:3px solid transparent}

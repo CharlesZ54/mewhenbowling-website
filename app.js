@@ -16,17 +16,21 @@
   const avg = n => n == null ? '–' : n.toFixed(1);
   const day = (s, year) => new Date(s + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: year ? 'numeric' : undefined});
 
-  // Match links name their season: #/match/2026f/9/ppa-vs-sepba. Everything else shows the current one.
-  const seasonInUrl = () => location.hash.match(/^#\/match\/(\d{4}[a-z])\//)?.[1];
-  const loaded = seasonInUrl();
-  let d;
+  // Every link carries its season: match links in the path, other views in ?season=. Without one, it's the newest.
+  let d, index;
+  const wantedSeason = () => {
+    const [path, params] = location.hash.replace(/^#\/?/, '').split('?');
+    const key = path.startsWith('match/') ? path.split('/')[1] : new URLSearchParams(params).get('season');
+    return index.seasons.some(s => s.season === key) ? key : index.season;
+  };
   try {
     const load = async name => {
       const r = await fetch(`data/${name}.json`, {cache: 'no-cache'});
       if (!r.ok) throw new Error(r.status);
       return r.json();
     };
-    d = await load(loaded || (await load('latest')).season);
+    index = await load('latest');
+    d = await load(wantedSeason());
   } catch (e) {
     status.textContent = "Scores didn't load. Refresh to try again.";
     return;
@@ -56,7 +60,11 @@
 
   // URL state
   let view = 'overview', args = [], q = new URLSearchParams(), draw = () => {};
-  const link = (v, params) => { const s = new URLSearchParams(params).toString(); return `#/${v}${s ? '?' + s : ''}`; };
+  const link = (v, params, season = d.season) => {
+    const s = new URLSearchParams(params);
+    s.set('season', season);
+    return `#/${v}?${s}`;
+  };
   const set = changes => {
     for (const [k, v] of Object.entries(changes)) if (v === '' || v == null) q.delete(k); else q.set(k, v);
     history.replaceState(null, '', link(view, q));
@@ -145,8 +153,8 @@
         h('div', {class: 'cards'}, card('Most points', first.points, teamLink(first.team)), card('League average', avg(pins / games), `${num(games)} games`),
           card('High game', game.high_game, bowlerLink(game)), card('High series', series.high_series, bowlerLink(series))),
         h('div', {class: 'boards'},
-          board('Standings', teams.slice(0, 5).map(t => [teamLink(t.team), null, t.points]), '#/standings'),
-          board('Top averages', five('average', avg), '#/bowlers'),
+          board('Standings', teams.slice(0, 5).map(t => [teamLink(t.team), null, t.points]), link('standings')),
+          board('Top averages', five('average', avg), link('bowlers')),
           board('High games', five('high_game', num), link('bowlers', {sort: 'high_game', dir: 'desc'})),
           board('High series', five('high_series', num), link('bowlers', {sort: 'high_series', dir: 'desc'})))];
     },
@@ -259,20 +267,32 @@
         h('p', {class: 'note'}, 'Average is the season average after that week.')];
     },
   };
-  const missing = what => { draw = () => {}; return [h('h2', {}, `No such ${what}`), h('p', {class: 'note'}, h('a', {href: '#/standings'}, 'Back to standings'))]; };
+  const missing = what => { draw = () => {}; return [h('h2', {}, `No such ${what}`), h('p', {class: 'note'}, h('a', {href: link('standings')}, 'Back to standings'))]; };
+
+  // Teams and bowlers change between seasons, so switching goes to the matching main page.
+  const tab = () => ({team: 'standings', bowler: 'bowlers', match: 'results'}[view] || view);
+  const seasonMenu = document.getElementById('season'), seasonSelect = seasonMenu.querySelector('select');
+  seasonSelect.append(...index.seasons.map(s => h('option', {value: s.season}, s.label)));
+  seasonSelect.value = d.season;
+  seasonSelect.onchange = () => { location.hash = link(tab(), {}, seasonSelect.value); };
+  seasonMenu.hidden = false;
+  document.querySelectorAll('nav a').forEach(a => { a.href = link(a.dataset.view); });
 
   const route = () => {
-    const season = seasonInUrl();
-    if (season ? season !== d.season : loaded) { location.reload(); return; }
+    if (wantedSeason() !== d.season) { location.reload(); return; }
     const [path, s] = location.hash.replace(/^#\/?/, '').split('?');
     const [v, ...rest] = path.split('/');
     args = rest;
     view = Object.hasOwn(views, v) ? v : 'overview';
     q = new URLSearchParams(s);
+    // Pin the season in the address bar too. The bare home page stays bare, so bookmarks of it follow the newest season.
+    if (location.hash && view !== 'match' && q.get('season') !== d.season) {
+      q.set('season', d.season);
+      history.replaceState(null, '', link(view, q));
+    }
     page.replaceChildren(...views[view]());
     draw();
-    const tab = {team: 'standings', bowler: 'bowlers', match: 'results'}[view] || view;
-    document.querySelectorAll('nav a').forEach(a => a.hash === `#/${tab}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    document.querySelectorAll('nav a').forEach(a => a.dataset.view === tab() ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   };
   addEventListener('hashchange', () => { route(); const top = document.querySelector('nav').offsetTop; if (scrollY > top) scrollTo(0, top); });
   route();
