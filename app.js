@@ -16,9 +16,12 @@
   const avg = n => n == null ? '–' : n.toFixed(1);
   const day = (s, year) => new Date(s + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: year ? 'numeric' : undefined});
 
+  // Match links name their season: #/match/2026f/9/ppa-vs-sepba. Everything else shows the current one.
+  const seasonInUrl = () => location.hash.match(/^#\/match\/(\d{4}[a-z])\//)?.[1];
+  const loaded = seasonInUrl();
   let d;
   try {
-    const r = await fetch('data/current.json', {cache: 'no-cache'});
+    const r = await fetch(`data/${loaded || 'current'}.json`, {cache: 'no-cache'});
     if (!r.ok) throw new Error(r.status);
     d = await r.json();
   } catch (e) {
@@ -28,6 +31,7 @@
   status.textContent = `${d.label}, through week ${d.through_week} (${day(d.through_date, true)})`;
 
   // Data
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const matches = d.weeks.flatMap(w => w.matches.map(m => ({week: w.week, date: w.date, sides: m})));
   const nights = b => matches.flatMap(m => m.sides.flatMap((s, i) => s.team !== b.team ? [] :
     s.bowlers.filter(x => (x.sub_for || x.name) === b.name).map(x => ({...x, week: m.week, date: m.date, opponent: m.sides[1 - i].team}))));
@@ -48,7 +52,7 @@
   const teamNames = teams.map(t => t.team).sort((a, b) => a.localeCompare(b));
 
   // URL state
-  let view = 'overview', q = new URLSearchParams(), draw = () => {};
+  let view = 'overview', args = [], q = new URLSearchParams(), draw = () => {};
   const link = (v, params) => { const s = new URLSearchParams(params).toString(); return `#/${v}${s ? '?' + s : ''}`; };
   const set = changes => {
     for (const [k, v] of Object.entries(changes)) if (v === '' || v == null) q.delete(k); else q.set(k, v);
@@ -87,6 +91,15 @@
     return h('div', {class: 'scroll'}, h('table', {'aria-label': label}, h('thead', {}, h('tr', {}, ...head)), h('tbody', {}, ...body)));
   };
 
+  const matchHash = m => `#/match/${d.season}/${m.week}/${m.sides.map(s => slug(s.team)).join('-vs-')}`;
+  const copyButton = m => {
+    const b = h('button', {type: 'button', class: 'copy', onclick: async () => {
+      const url = location.origin + location.pathname + matchHash(m);
+      try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy link'; }, 2000); }
+      catch (e) { prompt('Copy this link', url); }
+    }}, 'Copy link');
+    return b;
+  };
   const matchTable = m => {
     const rows = m.sides.flatMap((s, i) => [
       h('tr', {class: 'team'}, h('th', {scope: 'row', class: 'l'}, teamLink(s.team)),
@@ -97,7 +110,7 @@
           h('td', {class: 'l'}, known ? bowlerLink(known) : b.name, b.absent && h('small', {}, 'absent'), b.sub_for && h('small', {}, `sub for ${b.sub_for}`)),
           ...b.games.map(g => h('td', {}, g)), h('td', {}, b.series), h('td', {}));
       })]);
-    return h('div', {class: 'match'}, h('p', {}, `Week ${m.week}, ${day(m.date)}`),
+    return h('div', {class: 'match'}, h('div', {class: 'bar'}, view === 'match' ? h('span', {}, `Week ${m.week}, ${day(m.date)}`) : h('a', {href: matchHash(m)}, `Week ${m.week}, ${day(m.date)}`), copyButton(m)),
       h('table', {'aria-label': `Week ${m.week}: ${m.sides[0].team} against ${m.sides[1].team}`},
         h('thead', {}, h('tr', {}, ...['Game', '1', '2', '3', 'Total', 'Pts'].map((t, i) => h('th', {scope: 'col', class: !i && 'l'}, t)))), h('tbody', {}, ...rows)));
   };
@@ -174,6 +187,16 @@
         h('p', {class: 'note'}, 'Game wins are highlighted. An absent bowler gets a write-in score that counts for the team only.'), out];
     },
 
+    match() {
+      const m = matches.find(x => matchHash(x) === `#/match/${args.join('/')}`);
+      if (!m) return missing('match');
+      draw = () => {};
+      const [a, b] = m.sides;
+      const result = a.points === b.points ? `Tied ${a.points} to ${b.points}` :
+        a.points > b.points ? `${a.team} won ${a.points} to ${b.points}` : `${b.team} won ${b.points} to ${a.points}`;
+      return [h('h2', {}, `${a.team} vs ${b.team}`), h('p', {class: 'note'}, d.label), h('p', {class: 'line'}, `${result} on points.`), matchTable(m)];
+    },
+
     team() {
       const t = teams.find(x => x.team === q.get('name'));
       if (!t) return missing('team');
@@ -218,12 +241,16 @@
   const missing = what => { draw = () => {}; return [h('h2', {}, `No such ${what}`), h('p', {class: 'note'}, h('a', {href: '#/standings'}, 'Back to standings'))]; };
 
   const route = () => {
-    const [v, s] = location.hash.replace(/^#\/?/, '').split('?');
+    const season = seasonInUrl();
+    if (season ? season !== d.season : loaded) { location.reload(); return; }
+    const [path, s] = location.hash.replace(/^#\/?/, '').split('?');
+    const [v, ...rest] = path.split('/');
+    args = rest;
     view = Object.hasOwn(views, v) ? v : 'overview';
     q = new URLSearchParams(s);
     page.replaceChildren(...views[view]());
     draw();
-    const tab = {team: 'standings', bowler: 'bowlers'}[view] || view;
+    const tab = {team: 'standings', bowler: 'bowlers', match: 'results'}[view] || view;
     document.querySelectorAll('nav a').forEach(a => a.hash === `#/${tab}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   };
   addEventListener('hashchange', () => { route(); const top = document.querySelector('nav').offsetTop; if (scrollY > top) scrollTo(0, top); });

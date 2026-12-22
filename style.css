@@ -57,7 +57,9 @@ th button:hover,th[aria-sort] button{color:var(--amber)}
 th[aria-sort] button::after{content:" ↓"}
 th[aria-sort=ascending] button::after{content:" ↑"}
 .match{margin-top:24px}
-.match p{font-weight:500;color:var(--soft);margin-bottom:6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:500;color:var(--soft);margin-bottom:6px}
+.copy{font:inherit;font-size:.9rem;font-weight:600;color:var(--text);background:none;border:1px solid #5b5b6a;border-radius:6px;min-height:36px;padding:0 12px;cursor:pointer}
+.copy:hover{border-color:var(--amber);color:var(--amber)}
 .match table{table-layout:fixed;overflow:hidden}
 .match thead th:first-child{width:35%}
 .match thead th:nth-child(5){width:18%}
